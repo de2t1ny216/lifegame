@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>JS Bin</title>
+  <style>
+    .cell {
+      display: inline-block;
+      border: 1px solid white;
+      background-color: lightgray;
+      width: 10px;
+      height: 10px;
+      margin: 0px 0px;
+    }
+
+    body {
+      background-image: url(플라엣테.png);
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-attachment: fixed;
+      font-family: Georgia, 'Times New Roman', Times, serif;
+      font-size: 15px;
+      text-shadow:
+        -0.3px -0.3px 0 white,
+        0.3px -0.3px 0 white,
+        -0.3px 0.3px 0 white,
+        0.3px 0.3px 0 white;
+    }
+  </style>
+</head>
+
+<body>
+  <button onclick="clearWorld();">clear</button>
+  <button onclick="clearInterval(myInterval)">stop</button>
+  <button onclick="NextGeneration();">next</button>
+  <button onclick="myInterval = setInterval(NextGeneration, 300);">start</button>
+  <button onclick="showIntro();">intro</button>
+  <hr />
+
+  <div style='line-height:10px;'>
+    <script>
+      const size = 20;
+      const arraySize = size * size;
+      const neighbor = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
+      var curr = Array(arraySize);
+      curr.fill(0);
+      var next = Array(arraySize);
+      var myInterval;  // 처음부터 선언해두어야 start 전에 intro를 눌러도 에러가 안 남
+
+      for (i = 0; i < size; i++) {
+        for (j = 0; j < size; j++) {
+          id = i * size + j;
+          document.write(`<div class='cell' id='${id}' onclick='Toggle(this, ${id});'></div>`);
+        }
+        document.write("<br/>");
+      }
+
+      function Toggle(element, id) {
+        if (element.style.backgroundColor == 'gray') {
+          element.style.backgroundColor = 'lightgray';
+          curr[parseInt(id)] = 0;
+        }
+        else {
+          element.style.backgroundColor = 'gray';
+          curr[parseInt(id)] = 1;
+        }
+      }
+
+      function nextState(id) {
+        const i = parseInt(id / size);
+        const j = id % size;
+        let count = 0;
+        for (let k = 0; k < 8; k++) {
+          const ii = i + neighbor[k][0];
+          const jj = j + neighbor[k][1];
+          if (ii < 0 || ii >= size) continue;
+          if (jj < 0 || jj >= size) continue;
+          if (curr[ii * size + jj] == 1) count++;
+        }
+        if (curr[i * size + j] == 1 && (count == 2 || count == 3)) return 1;
+        if (curr[i * size + j] == 0 && count == 3) return 1;
+        return 0;
+      }
+
+      function NextGeneration() {
+        console.log(curr);
+        for (let id = 0; id < arraySize; id++) next[id] = nextState(id);
+        for (let id = 0; id < arraySize; id++) curr[id] = next[id];
+        drawWorld();
+      }
+
+      function drawWorld() {
+        for (let id = 0; id < arraySize; id++) {
+          element = document.getElementById(String(id));
+          if (curr[id]) element.style.backgroundColor = "gray";
+          else element.style.backgroundColor = "lightgray";
+        }
+      }
+
+      function clearWorld() {
+        curr.fill(0);
+        drawWorld();
+      }
+
+      // ===== intro 기능: 'KJY' 글자를 한 글자씩 보드에 표시 =====
+
+      // 각 글자의 픽셀 패턴 (5칸 너비 x 7칸 높이)
+      const letterK = [
+        [1, 0, 0, 0, 1],
+        [1, 0, 0, 1, 0],
+        [1, 0, 1, 0, 0],
+        [1, 1, 0, 0, 0],
+        [1, 0, 1, 0, 0],
+        [1, 0, 0, 1, 0],
+        [1, 0, 0, 0, 1]
+      ];
+
+      const letterJ = [
+        [0, 0, 1, 1, 1],
+        [0, 0, 0, 1, 0],
+        [0, 0, 0, 1, 0],
+        [0, 0, 0, 1, 0],
+        [0, 0, 0, 1, 0],
+        [1, 0, 0, 1, 0],
+        [0, 1, 1, 0, 0]
+      ];
+
+      const letterY = [
+        [1, 0, 0, 0, 1],
+        [1, 0, 0, 0, 1],
+        [0, 1, 0, 1, 0],
+        [0, 0, 1, 0, 0],
+        [0, 0, 1, 0, 0],
+        [0, 0, 1, 0, 0],
+        [0, 0, 1, 0, 0]
+      ];
+
+      // 글자 하나를 (startRow, startCol) 위치에 그리는 함수
+      function drawLetter(pattern, startRow, startCol) {
+        for (let r = 0; r < pattern.length; r++) {
+          for (let c = 0; c < pattern[r].length; c++) {
+            if (pattern[r][c] === 1) {
+              const id = (startRow + r) * size + (startCol + c);
+              curr[id] = 1;
+            }
+          }
+        }
+        drawWorld();
+      }
+
+      // 보드 전체를 깜빡이는 효과
+      function blinkBoard() {
+        // 모든 칸을 잠깐 켰다가 끄기
+        for (let id = 0; id < arraySize; id++) {
+          const element = document.getElementById(String(id));
+          element.style.backgroundColor = "gray";
+        }
+        setTimeout(() => {
+          drawWorld();  // 원래 상태로 복귀
+        }, 150);
+      }
+
+      // intro 메인 함수: 'KJY'를 순차적으로 표시
+      function showIntro() {
+        // 자동 진행 중이라면 멈추기
+        clearInterval(myInterval);
+
+        // 보드 초기화
+        clearWorld();
+
+        // 글자를 그릴 시작 위치 계산
+        // 글자: 5칸, 글자 사이 간격: 1칸
+        // 전체 가로 폭: 5 + 1 + 5 + 1 + 5 = 17칸
+        // 좌우 여백: (20 - 17) / 2 ≈ 1.5 → 시작 열은 2로 잡음
+        // 세로 시작 위치는 가운데쯤: (20 - 7) / 2 ≈ 6
+        const startRow = 6;
+        const colK = 2;
+        const colJ = 8;   // K 끝(2+5=7) + 간격 1 = 8
+        const colY = 14;  // J 끝(8+5=13) + 간격 1 = 14
+
+        // 한 글자씩 시간차를 두고 그리기
+        setTimeout(() => {
+          drawLetter(letterK, startRow, colK);
+          blinkBoard();  // 화려한 깜빡임 효과
+        }, 300);
+
+        setTimeout(() => {
+          drawLetter(letterJ, startRow, colJ);
+          blinkBoard();
+        }, 900);
+
+        setTimeout(() => {
+          drawLetter(letterY, startRow, colY);
+          blinkBoard();
+        }, 1500);
+
+        // 마지막 피날레: 전체 한 번 더 깜빡
+        setTimeout(() => {
+          blinkBoard();
+        }, 2200);
+
+        setTimeout(() => {
+          blinkBoard();
+        }, 2500);
+      }
+    </script>
+  </div>
+  <b style="font-family: Georgia, 'Times New Roman', Times, serif; text-align: right; font-size: 17px;">20253437 Kang Jiyoung</b>
+</body>
+
+</html>
